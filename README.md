@@ -29,8 +29,8 @@ It needs Node.js 22.12 or newer, which is what the starter needs. It reads GitHu
 
 ## Next
 
-- [Your first hour](https://onlyworlds.github.io/docs/getting-started/first-hour): read, write, count and delete on the practice world.
-- [The TypeScript SDK](https://onlyworlds.github.io/docs/development/typescript).
+- [Your first hour](https://docs.onlyworlds.com/docs/getting-started/first-hour): read, write, count and delete on the practice world.
+- [The TypeScript SDK](https://docs.onlyworlds.com/docs/development/typescript).
 
 ## License
 
