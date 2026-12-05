@@ -7,6 +7,29 @@ on:
     - cron: '30 5 * * 1'   # Mondays: the starter's newest release still copies
 
 jobs:
+  commits:
+    # A commit message is published text too: the commits this push or pull request adds name no one
+    # inside the team and point at no internal room or tracker. The check is the SDK's own script, read
+    # at a pinned commit and held to its sha256, so there is one copy of the rule; move both together.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    env:
+      SDK_COMMIT: da2d0b07cb4d890d497ca88b6c0b6109f214187c
+      SCRIPT_SHA256: 7d8706dbf59cf7523dbd8cc3990427e21cbdc2a9e02a9ce556f9b06821d741d8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: The SDK's commit-words script, as pinned
+        # It reads git from the folder above its own, so it sits inside the checkout.
+        run: |
+          mkdir -p .ow-ci/scripts
+          curl -sSf -o .ow-ci/scripts/public-words.mjs "https://raw.githubusercontent.com/OnlyWorlds/sdk/$SDK_COMMIT/scripts/public-words.mjs"
+          echo "$SCRIPT_SHA256  .ow-ci/scripts/public-words.mjs" | sha256sum -c -
+      - run: node .ow-ci/scripts/public-words.mjs --commits "$RANGE"
+        env:
+          RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || (github.event.before && !startsWith(github.event.before, '0000000') && format('{0}..{1}', github.event.before, github.sha)) || github.sha }}
+
   test:
     runs-on: ${{ matrix.os }}
     strategy:
