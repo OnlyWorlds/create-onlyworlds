@@ -3,13 +3,11 @@
 Start a tool on an [OnlyWorlds](https://www.onlyworlds.com) world with one command:
 
 ```bash
-npx github:OnlyWorlds/create-onlyworlds my-tool
+npm create onlyworlds my-tool
 cd my-tool
 npm install
 npm run dev
 ```
-
-`create-onlyworlds` is not published on npm yet, so the command runs it from this repository. Until this note is gone, `npm create onlyworlds` does not run this code.
 
 Open http://localhost:5173. The page already reads a real world, Moppetopia, the public demo world, with no account. It lists the world's elements one type at a time and opens one element's fields and links. From there the first hour goes to your idea.
 
@@ -20,7 +18,7 @@ The folder holds the [World Starter](https://github.com/OnlyWorlds/event-starter
 `create-onlyworlds` copies the starter's files from GitHub and names the project after the folder. It never runs `npm install` for you and never asks for a key. Each file is checked against the hash the release gives it before anything is written. If the folder already holds anything, nothing happens.
 
 ```
-npx github:OnlyWorlds/create-onlyworlds [folder] --ref <tag>
+npx create-onlyworlds [folder] --ref <tag>
 ```
 
 `folder` defaults to `onlyworlds-tool`. `--ref` copies an older release of the starter instead of the newest.
@@ -31,6 +29,10 @@ It needs Node.js 22.12 or newer, which is what the starter needs. It reads GitHu
 
 - [Your first hour](https://docs.onlyworlds.com/docs/getting-started/first-hour): read, write, count and delete on the practice world.
 - [The TypeScript SDK](https://docs.onlyworlds.com/docs/development/typescript).
+
+## Contributing
+
+Issues are welcome: a bug, a wrong word, a thing you could not do. Pull requests are read; a small fix is usually taken as is, and a change to how the command works is better opened as an issue first. What we ask at the door, and what you can expect: the [code of conduct](https://github.com/OnlyWorlds/OnlyWorlds/blob/main/CODE_OF_CONDUCT.md).
 
 ## License
 

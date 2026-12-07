@@ -28,12 +28,12 @@ Issues and pull requests from anyone are welcome, and the maintainer answers the
 
 ## Rules a newcomer would break
 
-- No dependencies. The command runs through `npx` straight from this repository, and every file it fetches is checked by hash; a dependency would be code that is not. Use what Node 22.12 ships, and nothing newer than it: CI tests 22.12, the oldest version `package.json` admits.
+- No dependencies. The command runs through `npm create` or `npx`, and every file it fetches is checked by hash; a dependency would be code that is not. Use what Node 22.12 ships, and nothing newer than it: CI tests 22.12, the oldest version `package.json` admits.
 - Nothing is written until every file has arrived and matched its hash. Keep fetching and checking ahead of the first write.
 - A token is sent to `api.github.com` only, never to the host the files come from, and is never printed.
 - The command never runs `npm install` and never asks for a key.
 - Text files are LF (`.gitattributes`). The shebang line of `index.mjs` must stay LF, or the command fails to start on Linux and macOS.
-- The package is not on npm yet, so `README.md` and the usage text in `index.mjs` both give the command as `npx github:OnlyWorlds/create-onlyworlds`. A change to how the command is run changes both.
+- `README.md` and the usage text in `index.mjs` both give the command as `npm create onlyworlds` and, with `--ref`, `npx create-onlyworlds` (npm would read `--ref` as its own option after `npm create`). A change to how the command is run changes both.
 
 ## What not to change
 
