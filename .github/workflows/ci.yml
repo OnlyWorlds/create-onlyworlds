@@ -2,6 +2,7 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
   schedule:
     - cron: '30 5 * * 1'   # Mondays: the starter's newest release still copies
