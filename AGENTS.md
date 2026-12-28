@@ -14,7 +14,7 @@ node index.mjs --help                     # prints the usage text, exit 0
 node index.mjs "../scratch/live tool"     # a live copy of the starter's newest release; the folder must be empty or absent
 ```
 
-`npm test` runs against a fake GitHub and needs no network. It covers what the README promises: the copy and the renaming of `package.json` and `package-lock.json`, `--ref`, a file that fails its hash writes nothing, a path that would leave the folder is refused, a folder that holds anything is refused, and a GitHub token goes to the two API reads and never to a file read.
+`npm test` runs against a fake GitHub and needs no network. It covers what the README promises: the copy and the renaming of `package.json` and `package-lock.json`, `--ref`, a file that fails its hash writes nothing, a path that would leave the folder is refused, a folder that holds anything is refused, a read that fails is asked again and one that is refused is not, and a GitHub token goes to the two API reads and never to a file read.
 
 The live copy reads GitHub's API twice. GitHub allows 60 unsigned reads an hour per network address; with a token in `GITHUB_TOKEN` (or else `GH_TOKEN`) the reads are signed. A 403 or 429 there is the limit, not your change: wait, and run it once more. Write the live copy outside the repository so it is never committed, and delete it afterwards.
 

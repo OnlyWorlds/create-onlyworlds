@@ -65,10 +65,35 @@ function tokenName(env) {
   return ['GITHUB_TOKEN', 'GH_TOKEN'].find((n) => typeof env[n] === 'string' && env[n] !== '');
 }
 
+// The seconds waited before each new try. GitHub now and then answers a single read with a 503.
+const WAITS = [1, 3, 6];
+const sleep = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
+
+/**
+ * One read of `url`: { res, body }, `body` what `take` makes of an answer that is ok. An answer of 500 or above and
+ * a connection that fails, also halfway through the body, are asked again after each of WAITS; every other answer
+ * stands as it came. `what` names the read in a message.
+ */
+async function read({ fetchFn, log, pause }, url, headers, what, take) {
+  for (let i = 0; ; i++) {
+    let trouble;
+    try {
+      const res = await fetchFn(url, { headers });
+      if (res.status < 500) return { res, body: res.ok ? await take(res) : undefined };
+      trouble = `GitHub answered ${res.status} for ${what}`;
+    } catch (e) {
+      trouble = `the connection to GitHub failed for ${what} (${e.cause?.code ?? e.cause?.message ?? e.message})`;
+    }
+    if (i === WAITS.length) throw new CreateError(`${trouble}, ${i + 1} times in a row. Nothing was written; run the same command again in a few minutes.`);
+    log(`${trouble}; asking again in ${WAITS[i]} s`);
+    await pause(WAITS[i]);
+  }
+}
+
 // A token goes to GitHub's API and nowhere else: the raw file host is never sent one.
-async function getJson(fetchFn, url, env) {
+async function getJson(via, url, env, what) {
   const name = tokenName(env);
-  const res = await fetchFn(url, { headers: name ? { ...HEADERS, Authorization: `Bearer ${env[name]}` } : HEADERS });
+  const { res, body } = await read(via, url, name ? { ...HEADERS, Authorization: `Bearer ${env[name]}` } : HEADERS, what, (r) => r.json());
   if (res.status === 401 && name) {
     throw new CreateError(`GitHub refused the token in ${name} (401). Renew it, or unset ${name} to read without signing in.`);
   }
@@ -77,22 +102,23 @@ async function getJson(fetchFn, url, env) {
       ? `GitHub refused the request (${res.status}), sent with the token in ${name}. Try again later.`
       : `GitHub refused the request (${res.status}): its API allows 60 requests an hour without signing in. Try again later, or set GITHUB_TOKEN to a GitHub token.`);
   }
-  if (!res.ok) throw new CreateError(`GitHub answered ${res.status} for ${url}`);
-  return res.json();
+  if (!res.ok) throw new CreateError(`GitHub answered ${res.status} for ${what}`);
+  return body;
 }
 
 /**
  * Copy the starter into `folder`. Returns { dir, name, ref, files }. `fetchFn` is the global fetch unless a
  * test gives another; `log` prints progress; `env` is where a GitHub token is looked for (GITHUB_TOKEN, then
- * GH_TOKEN), sent to GitHub's API only.
+ * GH_TOKEN), sent to GitHub's API only; `pause` waits the given seconds before a read is tried again.
  */
-export async function create({ folder, ref, fetchFn = globalThis.fetch, log = () => {}, env = process.env }) {
+export async function create({ folder, ref, fetchFn = globalThis.fetch, log = () => {}, env = process.env, pause = sleep }) {
+  const via = { fetchFn, log, pause };
   const dir = resolve(folder);
   if (existsSync(dir) && readdirSync(dir).length > 0) throw new CreateError(`${dir} exists and is not empty`);
-  const tag = ref ?? (await getJson(fetchFn, `https://api.github.com/repos/${STARTER}/releases/latest`, env)).tag_name;
+  const tag = ref ?? (await getJson(via, `https://api.github.com/repos/${STARTER}/releases/latest`, env, "the starter's newest release")).tag_name;
   if (typeof tag !== 'string' || tag === '') throw new CreateError('the starter has no release to copy');
   log(`Copying the World Starter ${tag} into ${dir}`);
-  const tree = await getJson(fetchFn, `https://api.github.com/repos/${STARTER}/git/trees/${encodeURIComponent(tag)}?recursive=1`, env);
+  const tree = await getJson(via, `https://api.github.com/repos/${STARTER}/git/trees/${encodeURIComponent(tag)}?recursive=1`, env, "the starter's file list");
   if (tree.truncated) throw new CreateError("GitHub cut the starter's file list short; nothing was written");
   const blobs = (tree.tree ?? []).filter((e) => e.type === 'blob' && e.mode !== '120000');
   if (blobs.length === 0) throw new CreateError(`the starter at ${tag} has no files`);
@@ -100,9 +126,9 @@ export async function create({ folder, ref, fetchFn = globalThis.fetch, log = ()
   for (const e of blobs) {
     const target = placeIn(dir, e.path);
     const url = `https://raw.githubusercontent.com/${STARTER}/${encodeURIComponent(tag)}/${e.path.split('/').map(encodeURIComponent).join('/')}`;
-    const res = await fetchFn(url, { headers: { 'User-Agent': HEADERS['User-Agent'] } });
+    const { res, body } = await read(via, url, { 'User-Agent': HEADERS['User-Agent'] }, e.path, (r) => r.arrayBuffer());
     if (!res.ok) throw new CreateError(`GitHub answered ${res.status} for ${e.path}`);
-    const bytes = Buffer.from(await res.arrayBuffer());
+    const bytes = Buffer.from(body);
     if (gitBlobSha(bytes) !== e.sha) throw new CreateError(`${e.path} did not arrive as the release holds it`);
     files.push([target, bytes]);
   }

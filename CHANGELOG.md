@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.2] - 2026-12-28
+
+- A read that GitHub answers with a 500 or above, or whose connection fails, is asked again up to three times, after 1, 3 and 6 seconds, and the command says so. Before, a single 503 for one file ended it.
+- When GitHub can't be reached at all, the command says so in one sentence, where it printed a stack trace. Still nothing is written before every file has arrived.
+
 ## [0.1.1] - 2026-12-07
 
 The first version on npm, published by hand; 0.1.0 was never published, and its entry below is what 0.1.1 first brought to npm.

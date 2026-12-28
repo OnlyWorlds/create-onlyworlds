@@ -98,6 +98,64 @@ test('a cut-short file list, an empty one, a refused API and a missing file all 
   await assert.rejects(make({ folder: join(scratch(t), 't'), fetchFn: fakeGitHub({ tree }).fetchFn }), /404 for gone.txt/);
 });
 
+// A fake GitHub whose reads of `url` first meet each of `troubles`: a status, an Error thrown by the fetch, or
+// 'cut', an answer whose body breaks off. `waits` holds the seconds asked for before each new try.
+function troubled(url, troubles) {
+  const { fetchFn: good, calls } = fakeGitHub();
+  const left = [...troubles], waits = [], lines = [];
+  const fetchFn = async (u, init) => {
+    if (u !== url || left.length === 0) return good(u, init);
+    const next = left.shift();
+    calls.push(u);
+    if (next instanceof Error) throw next;
+    const cut = async () => { throw new TypeError('terminated'); };
+    return next === 'cut' ? { ok: true, status: 200, json: cut, arrayBuffer: cut } : { ok: false, status: next };
+  };
+  return { fetchFn, calls, waits, lines, pause: async (s) => { waits.push(s); }, log: (l) => { lines.push(l); } };
+}
+const READS = [
+  `https://api.github.com/repos/${STARTER}/releases/latest`,
+  `https://api.github.com/repos/${STARTER}/git/trees/v9.9.9?recursive=1`,
+  `https://raw.githubusercontent.com/${STARTER}/v9.9.9/src/main.ts`,
+];
+
+test('a read GitHub answers with a 500 or above, or that breaks off, is asked again, each of the three kinds of read', async (t) => {
+  for (const url of READS) {
+    const folder = join(scratch(t), 't');
+    const lost = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } });
+    const g = troubled(url, [503, lost, 'cut']);
+    const r = await make({ folder, ...g });
+    assert.equal(r.files, 3, url);
+    assert.equal(readFileSync(join(folder, 'src', 'main.ts'), 'utf8'), FILES['src/main.ts']);
+    assert.deepEqual(g.waits, [1, 3, 6], url);
+    assert.equal(g.calls.filter((u) => u === url).length, 4, url);
+    assert.match(g.lines.join('\n'), /503 for .*; asking again in 1 s\n.*ECONNRESET.*; asking again in 3 s/);
+  }
+});
+
+test('a read that fails four times in a row ends it in one sentence, and nothing is written', async (t) => {
+  for (const url of READS) {
+    for (const [trouble, says] of [[502, /GitHub answered 502 for .*, 4 times in a row\. Nothing was written/], [new TypeError('fetch failed'), /connection to GitHub failed for .*fetch failed.*, 4 times in a row/]]) {
+      const folder = join(scratch(t), 't');
+      const g = troubled(url, [trouble, trouble, trouble, trouble]);
+      await assert.rejects(make({ folder, ...g }), (e) => e instanceof CreateError && says.test(e.message));
+      assert.equal(existsSync(folder), false);
+      assert.equal(g.calls.filter((u) => u === url).length, 4);
+    }
+  }
+});
+
+test('a refusal below 500 is final: asked once, no wait', async (t) => {
+  for (const status of [401, 403, 404, 429]) {
+    for (const url of READS) {
+      const g = troubled(url, [status]);
+      await assert.rejects(make({ folder: join(scratch(t), 't'), ...g }), CreateError);
+      assert.equal(g.calls.filter((u) => u === url).length, 1, `${status} ${url}`);
+      assert.deepEqual(g.waits, []);
+    }
+  }
+});
+
 test('a symlink and a submodule in the tree are left out', async (t) => {
   const folder = join(scratch(t), 't');
   const tree = [

@@ -15,7 +15,7 @@ Open http://localhost:5173. The page already reads a real world, Moppetopia, the
 
 The folder holds the [World Starter](https://github.com/OnlyWorlds/event-starter) at its newest release: plain TypeScript with Vite and the [OnlyWorlds SDK](https://www.npmjs.com/package/@onlyworlds/sdk), no framework. The starter's README says how to read your own world with a read key, and its `AGENTS.md` is written for an AI working in the folder with you.
 
-`create-onlyworlds` copies the starter's files from GitHub and names the project after the folder. It never runs `npm install` for you and never asks for a key. Each file is checked against the hash the release gives it before anything is written. If the folder already holds anything, nothing happens.
+`create-onlyworlds` copies the starter's files from GitHub and names the project after the folder. It never runs `npm install` for you and never asks for a key. Each file is checked against the hash the release gives it before anything is written; a read that GitHub fails is tried again a few times first. If the folder already holds anything, nothing happens.
 
 ```
 npx create-onlyworlds [folder] --ref <tag>
