@@ -65,6 +65,9 @@ jobs:
 
       - run: npm test
       - name: A live copy of the starter, as a stranger's npm create makes it
+        # Signed as in ci.yml: runners share addresses, and an unsigned read is refused once one is over its hour.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: node index.mjs "$RUNNER_TEMP/live" && test -f "$RUNNER_TEMP/live/package.json"
 
       - run: npm publish --access public
