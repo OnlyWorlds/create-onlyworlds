@@ -3,7 +3,8 @@ name: release
 # Publishes create-onlyworlds to npm when a version tag (v0.1.0) is pushed, through npm's trusted
 # publishing: GitHub proves this workflow's identity to npm (OIDC), so no npm token exists anywhere.
 # Set up once on npmjs.com, the package's settings, "Trusted Publisher": GitHub Actions, organization
-# OnlyWorlds, repository create-onlyworlds, workflow release.yml.
+# OnlyWorlds, repository create-onlyworlds, workflow release.yml, no environment, and direct publishing
+# with `npm publish` allowed: npm lets an entry made since 2026-09-03 only stage a version unless that is ticked.
 #
 # Every gate runs first and a red one stops the publish. After the publish the job reads the registry
 # back: the version is live, and its tarball holds exactly what this commit packs. Once npm serves it,
@@ -70,7 +71,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: node index.mjs "$RUNNER_TEMP/live" && test -f "$RUNNER_TEMP/live/package.json"
 
-      - run: npm publish --access public
+      # verbose, because npm says why it refused this workflow's identity only there
+      - run: npm publish --access public --loglevel verbose
 
       - name: Read it back from the registry
         run: |
